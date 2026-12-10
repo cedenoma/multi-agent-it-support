@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Multi-Agent AI IT Support Assistant</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Multi-Agent AI IT Support Assistant</h1>
+        <p>Intelligent troubleshooting through AI collaboration</p>
+        <span class="project-label">Project 2 | TECH 3500</span>
+    </header>
+
+    <main class="dashboard">
+
+        <section class="chat-panel">
+
+            <h2>IT Support Chat</h2>
+
+            <div id="chat-box" aria-live="polite">
+                <div class="message assistant">
+                    Hello! Describe your computer problem.
+                    Our four AI agents will work together
+                    to diagnose, troubleshoot, and review
+                    your solution.
+                </div>
+            </div>
+
+            <div id="loading" hidden>
+                AI agents are collaborating. Please wait...
+            </div>
+
+            <form id="chat-form">
+                <textarea
+                    id="user-input"
+                    placeholder="Describe your computer problem..."
+                    maxlength="2000"
+                    required
+                ></textarea>
+
+                <button id="send-button" type="submit">
+                    Send
+                </button>
+            </form>
+
+            <div id="feedback-panel" hidden>
+                <p>Did the solution resolve your problem?</p>
+
+                <button id="resolved-button">
+                    Yes, resolved
+                </button>
+
+                <button id="unresolved-button">
+                    No, still need help
+                </button>
+            </div>
+
+        </section>
+
+        <section class="activity-panel">
+
+            <h2>Agent Collaboration</h2>
+
+            <div class="agent-card" id="diagnosis-agent">
+                <h3>1. Diagnosis Agent</h3>
+                <p>Identifies the problem and possible causes.</p>
+                <span class="agent-status">Waiting</span>
+            </div>
+
+            <div class="agent-card" id="troubleshooting-agent">
+                <h3>2. Troubleshooting Agent</h3>
+                <p>Retrieves knowledge and develops solutions.</p>
+                <span class="agent-status">Waiting</span>
+            </div>
+
+            <div class="agent-card" id="review-agent">
+                <h3>3. Review Agent</h3>
+                <p>Evaluates safety, accuracy, and clarity.</p>
+                <span class="agent-status">Waiting</span>
+            </div>
+
+            <div class="agent-card" id="support-agent">
+                <h3>4. Support Agent</h3>
+                <p>Delivers the reviewed solution.</p>
+                <span class="agent-status">Waiting</span>
+            </div>
+
+            <div class="workflow-summary">
+                <h3>Workflow Summary</h3>
+
+                <p>Status:
+                    <strong id="workflow-status">Ready</strong>
+                </p>
+
+                <p>Revisions:
+                    <strong id="revision-count">0</strong>
+                </p>
+            </div>
+
+            <h3>Agent Activity Log</h3>
+
+            <div id="activity-log" aria-live="polite">
+                No activity yet.
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>AI-generated troubleshooting guidance.
+           Contact professional IT support when necessary.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}">
+    </script>
+
+</body>
+</html>
