@@ -113,7 +113,26 @@ Do not publish API keys or other sensitive information.
 
 ## Deployment
 
-Deployment URL will be added after successful deployment.
+The application was successfully deployed on Render
+on December 10, 2026.
+
+Live Application:
+https://multi-agent-it-support.onrender.com/
+
+Health Check:
+https://multi-agent-it-support.onrender.com/health
+
+GitHub Repository:
+https://github.com/cedenoma/multi-agent-it-support
+
+Deployment validation:
+- Public backend health check: Passed
+- Deployed web interface: Passed
+- Live four-agent collaboration: Passed
+- Backend input validation: Passed
+
+The application uses Render's free hosting instance.
+Initial requests after inactivity may experience delays.
 
 ## AI Assistance
 
