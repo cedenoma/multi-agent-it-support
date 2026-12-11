@@ -138,3 +138,38 @@ Initial requests after inactivity may experience delays.
 
 ChatGPT was used to assist with development, debugging,
 testing, and documentation.
+
+## Conversation Memory and Clarification Update
+
+The application now supports multi-turn conversations,
+allowing agents to retain information from previous messages
+during the current support session.
+
+### Improvements
+
+- Retains up to 10 recent conversation messages.
+- Uses previous information during diagnosis and troubleshooting.
+- Requests clarification when essential information is missing.
+- Supports standalone and inline clarification formats.
+- Considers previously unsuccessful troubleshooting attempts.
+- Clears conversation memory when the session is resolved.
+- Validates conversation history before processing.
+
+### Additional Testing
+
+Eight conversation-related automated tests cover context
+retention, history limits, invalid history, clarification
+handling, and backend history transmission.
+
+A live multi-turn troubleshooting scenario was also
+completed successfully during local testing.
+
+### Limitations
+
+- Conversation memory is temporary and is cleared when
+  the page is refreshed.
+- The application does not use persistent conversation storage.
+- Multiple clarification rounds may be necessary.
+- AI-generated troubleshooting recommendations may require
+  additional human verification.
+

@@ -4,6 +4,42 @@ from agents import safe_run_workflow
 
 app = Flask(__name__)
 
+# Limit incoming request size
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
+
+MAX_HISTORY = 10
+MAX_MESSAGE_LENGTH = 2000
+
+
+def validate_history(history):
+    if not isinstance(history, list):
+        return []
+
+    clean_history = []
+
+    for entry in history[-MAX_HISTORY:]:
+        if not isinstance(entry, dict):
+            continue
+
+        role = entry.get("role")
+        content = entry.get("content")
+
+        if role not in ("user", "assistant"):
+            continue
+
+        if not isinstance(content, str):
+            continue
+
+        content = content.strip()[:MAX_MESSAGE_LENGTH]
+
+        if content:
+            clean_history.append({
+                "role": role,
+                "content": content
+            })
+
+    return clean_history
+
 
 @app.route("/")
 def home():
@@ -24,7 +60,20 @@ def chat():
 
     problem = data.get("message", "")
 
-    result = safe_run_workflow(problem)
+
+    # Retrieve and validate conversation history
+    history = validate_history(
+        data.get("history", [])
+    )
+
+   
+
+    # Pass the current problem and history to the agents
+    result = safe_run_workflow(
+        problem,
+        history=history
+    )
+
 
     # Prevent unreviewed instructions from appearing
     # as actionable solutions in the activity panel.
@@ -44,6 +93,16 @@ def chat():
         return jsonify(result), 503
 
     return jsonify(result)
+
+
+@app.errorhandler(413)
+def request_too_large(error):
+    return jsonify({
+        "status": "invalid",
+        "message": "Request is too large.",
+        "revisions": 0,
+        "activity": []
+    }), 413
 
 
 @app.route("/health")
