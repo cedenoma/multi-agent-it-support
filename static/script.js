@@ -37,6 +37,8 @@ function addMessage(message, type) {
     chatBox.appendChild(element);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
+
+
 // Store recent conversation messages
 function rememberMessage(role, content) {
     conversationHistory.push({
@@ -93,6 +95,18 @@ function resetWorkflow() {
 }
 
 
+// Close the current support session
+function closeSession(status = "Session closed") {
+    conversationHistory = [];
+    lastProblem = "";
+
+    feedbackPanel.hidden = true;
+    workflowStatus.textContent = status;
+
+    userInput.value = "";
+}
+
+
 // Display agent activity
 function displayActivity(activity) {
     activityLog.textContent = "";
@@ -139,7 +153,7 @@ function displayActivity(activity) {
 }
 
 
-// Send a problem to the Flask backend
+// Send a message to the Flask backend
 async function sendProblem(problem) {
     if (busy) return;
 
@@ -160,7 +174,10 @@ async function sendProblem(problem) {
     }
 
     busy = true;
-    lastProblem = problem;
+
+    // Preserve the current session state
+    const previousFeedbackVisible = !feedbackPanel.hidden;
+    const previousWorkflowStatus = workflowStatus.textContent;
 
     addMessage(problem, "user");
     resetWorkflow();
@@ -176,10 +193,10 @@ async function sendProblem(problem) {
             headers: {
                 "Content-Type": "application/json"
             },
-         body: JSON.stringify({
-    message: problem,
-    history: conversationHistory
-})
+            body: JSON.stringify({
+                message: problem,
+                history: conversationHistory
+            })
         });
 
         const result = await response.json();
@@ -189,36 +206,71 @@ async function sendProblem(problem) {
         workflowStatus.textContent = result.status;
         revisionCount.textContent = result.revisions ?? 0;
 
-   if (result.status === "approved") {
-    const assistantResponse =
-        result.message + "\n\n" + result.solution;
+        // Handle greetings and acknowledgments
+        if (
+            result.status === "greeting" ||
+            result.status === "acknowledgment"
+        ) {
+            addMessage(result.message, "assistant");
 
-    addMessage(assistantResponse, "assistant");
+            // Preserve existing conversation memory
+            // and pending resolution buttons.
+            feedbackPanel.hidden = !previousFeedbackVisible;
 
-    rememberMessage("user", problem);
-    rememberMessage("assistant", assistantResponse);
+            if (conversationHistory.length > 0) {
+                workflowStatus.textContent =
+                    previousWorkflowStatus;
+            } else {
+                workflowStatus.textContent =
+                    "Ready";
+            }
 
-    feedbackPanel.hidden = false;
+        // Handle automatic session closure
+        } else if (result.status === "closed") {
+            addMessage(result.message, "assistant");
 
-} else if (result.status === "clarification") {
-    addMessage(result.message, "assistant");
+            closeSession("Session closed");
 
-    rememberMessage("user", problem);
-    rememberMessage("assistant", result.message);
+        // Handle approved troubleshooting solutions
+        } else if (result.status === "approved") {
+            lastProblem = problem;
 
-    feedbackPanel.hidden = true;
+            const assistantResponse =
+                result.message + "\n\n" + result.solution;
 
+            addMessage(assistantResponse, "assistant");
+
+            rememberMessage("user", problem);
+            rememberMessage("assistant", assistantResponse);
+
+            feedbackPanel.hidden = false;
+
+        // Handle clarification questions
+        } else if (result.status === "clarification") {
+            lastProblem = problem;
+
+            addMessage(result.message, "assistant");
+
+            rememberMessage("user", problem);
+            rememberMessage("assistant", result.message);
+
+            feedbackPanel.hidden = true;
+
+        // Handle errors and escalation
         } else {
-    const errorMessage =
-        result.message || "Unable to complete the request.";
+            const errorMessage =
+                result.message ||
+                "Unable to complete the request.";
 
-    addMessage(errorMessage, "error");
+            addMessage(errorMessage, "error");
 
-    if (result.status === "escalated") {
-        rememberMessage("user", problem);
-        rememberMessage("assistant", errorMessage);
-    }
-}
+            if (result.status === "escalated") {
+                lastProblem = problem;
+
+                rememberMessage("user", problem);
+                rememberMessage("assistant", errorMessage);
+            }
+        }
 
     } catch (error) {
         workflowStatus.textContent = "Connection error";
@@ -257,10 +309,7 @@ resolvedButton.addEventListener("click", () => {
         "assistant"
     );
 
-  workflowStatus.textContent = "Resolved";
-feedbackPanel.hidden = true;
-lastProblem = "";
-conversationHistory = [];
+    closeSession("Resolved");
 });
 
 
@@ -279,14 +328,15 @@ unresolvedButton.addEventListener("click", () => {
     workflowStatus.textContent = "Awaiting feedback";
     feedbackPanel.hidden = true;
 
- rememberMessage(
-    "user",
-    "The previous solution did not resolve my problem."
-);
+    rememberMessage(
+        "user",
+        "The previous solution did not resolve my problem."
+    );
 
-userInput.value = "";
+    userInput.value = "";
 
     userInput.focus();
+
     userInput.setSelectionRange(
         userInput.value.length,
         userInput.value.length

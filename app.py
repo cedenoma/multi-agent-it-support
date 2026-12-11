@@ -1,6 +1,7 @@
 
 from flask import Flask, render_template, request, jsonify
 from agents import safe_run_workflow
+from intent import detect_intent
 
 app = Flask(__name__)
 
@@ -60,20 +61,77 @@ def chat():
 
     problem = data.get("message", "")
 
+    # Validate the current message
+    if not isinstance(problem, str) or not problem.strip():
+        return jsonify({
+            "status": "invalid",
+            "message": "Please describe your computer problem.",
+            "revisions": 0,
+            "activity": []
+        }), 400
+
+    if len(problem) > MAX_MESSAGE_LENGTH:
+        return jsonify({
+            "status": "invalid",
+            "message": "Please shorten your problem description.",
+            "revisions": 0,
+            "activity": []
+        }), 400
 
     # Retrieve and validate conversation history
     history = validate_history(
         data.get("history", [])
     )
 
-   
+    # Detect conversational intent before using AI agents
+    intent = detect_intent(problem)
 
-    # Pass the current problem and history to the agents
+    conversational_responses = {
+        "greeting": (
+            "Hello! How can I help you with your "
+            "computer or IT problem today?"
+        ),
+        "acknowledgment": (
+            "You're very welcome! Let me know if you "
+            "need any further assistance."
+        ),
+        "closure": (
+            "Thank you for using the IT Support Assistant! "
+            "Your support session is now complete. "
+            "Feel free to reach out if you need help again."
+        )
+    }
+
+    # Handle simple messages without Gemini API calls
+    if intent in conversational_responses:
+
+        status = (
+            "closed" if intent == "closure"
+            else intent
+        )
+
+        return jsonify({
+            "status": status,
+            "message": conversational_responses[intent],
+            "revisions": 0,
+            "activity": [
+                {
+                    "agent": "Workflow Controller",
+                    "tool": "detect_intent",
+                    "status": "Completed",
+                    "output": {
+                        "intent": intent,
+                        "gemini_api_calls": 0
+                    }
+                }
+            ]
+        })
+
+    # Pass troubleshooting requests to the AI agents
     result = safe_run_workflow(
         problem,
         history=history
     )
-
 
     # Prevent unreviewed instructions from appearing
     # as actionable solutions in the activity panel.

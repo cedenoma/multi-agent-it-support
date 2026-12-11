@@ -172,4 +172,56 @@ completed successfully during local testing.
 - Multiple clarification rounds may be necessary.
 - AI-generated troubleshooting recommendations may require
   additional human verification.
+  
+## Intent Detection and Automatic Session Closure
+
+The application includes a rule-based intent detection module
+that identifies common conversational messages before activating
+the multi-agent troubleshooting workflow.
+
+### Features
+
+- Responds naturally to greetings and acknowledgments.
+- Automatically closes a session when the user indicates
+  that assistance is no longer needed.
+- Clears conversation memory when a session closes.
+- Preserves conversation memory when the user expresses thanks.
+- Avoids unnecessary Gemini API calls for recognized
+  conversational messages.
+- Routes unresolved IT problems through the existing
+  four-agent workflow.
+
+### Updated Automated Test Results
+
+| Test Category | Passed |
+|---|---:|
+| Diagnostic Tools | 4/4 |
+| Workflow and Revision Loop | 5/5 |
+| API Recovery | 3/3 |
+| Conversation Memory | 8/8 |
+| Intent Detection | 8/8 |
+| Total | 28/28 |
+
+Run the automated tests using:
+
+```bash
+python test_tools.py
+python -m unittest test_workflow test_recovery test_conversation test_intent -v
+```
+
+### Local Validation
+
+Local browser testing confirmed successful greeting responses,
+acknowledgments, automatic session closure, and conversation
+memory clearing.
+
+The browser console confirmed that conversationHistory.length
+returned 0 after session closure.
+
+### Limitations
+
+Intent detection uses predefined phrases rather than an AI
+classification model. Unrecognized conversational expressions
+may still activate the multi-agent workflow.
+
 
