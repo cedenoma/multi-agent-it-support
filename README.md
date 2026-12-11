@@ -284,3 +284,58 @@ in a new browser tab.
   downloading or installing software.
 
 
+## Curated Manufacturer Support Links
+
+The application includes a curated support directory containing
+21 manufacturer support websites.
+
+### Features
+
+- Manufacturer identification and product alias recognition.
+- Retrieval of predefined official support URLs.
+- Rejection of URLs outside the curated directory for direct
+  support link requests.
+- Clickable HTTPS links.
+- Support link retrieval displayed in the Agent Activity Log.
+- Clarification questions when the manufacturer is unknown.
+
+### Validation Results
+
+The Epson support link was successfully retrieved, reviewed,
+displayed, and manually opened in the browser.
+
+An incorrect model-specific Epson URL was rejected by the
+Review Agent.
+
+### Limitations
+
+The curated directory does not automatically verify website
+availability or product compatibility in real time.
+Users must confirm their exact product model and operating
+system before downloading drivers or utilities.
+
+## Final Automated Testing Results
+
+| Test Category | Passed | Total |
+|---|---:|---:|
+| Diagnostic tools | 4 | 4 |
+| Workflow and revision loop | 5 | 5 |
+| API failure and recovery | 3 | 3 |
+| Conversation memory | 8 | 8 |
+| Intent detection | 8 | 8 |
+| Curated support links | 10 | 10 |
+| Link security | 12 | 12 |
+| Markdown rendering | 4 | 4 |
+| Total | 54 | 54 |
+
+All 54 automated checks passed.
+
+These results represent the implemented test cases and do not
+guarantee that every possible IT support scenario will succeed.
+
+### Additional Test Command
+
+```bash
+python -m unittest test_support_links -v
+```
+

@@ -10,6 +10,20 @@ from tools import (
     validate_solution
 )
 
+from tools import (
+    classify_problem,
+    retrieve_knowledge,
+    validate_solution
+)
+
+from support_links import (
+    retrieve_support_link,
+    identify_manufacturer
+)
+
+load_dotenv()
+
+
 load_dotenv()
 
 client = genai.Client(
@@ -145,6 +159,75 @@ def troubleshooting_agent(
         diagnosis["category"]
     )
 
+    # Identify the current user request
+    current_message = problem
+
+    try:
+        context = json.loads(problem)
+
+        if isinstance(context, dict):
+            current_message = context.get(
+                "current_user_message", problem
+            )
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # Identify direct support link requests
+    link_keywords = [
+        "link",
+        "url",
+        "website",
+        "download page",
+        "support page"
+    ]
+
+    link_requested = any(
+        keyword in current_message.lower()
+        for keyword in link_keywords
+    )
+
+    if link_requested:
+        manufacturer = identify_manufacturer(
+            current_message
+        )
+
+        if not manufacturer:
+            manufacturer = identify_manufacturer(
+                diagnosis["diagnosis"]
+            )
+
+        if manufacturer:
+            support = retrieve_support_link(
+                manufacturer
+            )
+
+            if support["found"]:
+                solution = (
+                    f"Here is the official "
+                    f"{manufacturer.title()} support website:\n\n"
+                    f"[{manufacturer.title()} Support]"
+                    f"({support['url']})\n\n"
+                    "Search for your exact product model "
+                    "and operating system to find the "
+                    "appropriate drivers, utilities, "
+                    "and documentation."
+                )
+
+                return {
+                    "knowledge": knowledge,
+                    "solution": solution,
+                    "support_link": support
+                }
+
+        return {
+            "knowledge": knowledge,
+            "solution": (
+                "CLARIFICATION\n"
+                "Which manufacturer or product model "
+                "do you need the official support link for?"
+            )
+        }
+
     prompt = f"""
     You are an IT Troubleshooting Agent.
 
@@ -169,23 +252,16 @@ def troubleshooting_agent(
     Clarification responses must contain questions only,
     without troubleshooting instructions.
 
- 
-    If the user specifically requests a download link,
-    driver, utility, or official support website:
+    If the user requests a driver, utility, or download:
 
     - Prioritize the user's exact request.
     - Provide a concise response.
-    - Use official manufacturer support websites only.
     - Never invent model-specific download URLs.
     - Never invent direct installer or executable URLs.
-    - If the exact download page is uncertain, provide
-      the official manufacturer support homepage instead.
-    - Do not claim that a link has been independently verified.
-    - Confirm the exact device model when compatibility
-      is uncertain.
-    - Use Markdown link formatting with HTTPS URLs.
-    - Do not require unnecessary troubleshooting steps
-      when the user only requests a link.
+    - Ask the user to confirm the manufacturer or model
+      when necessary.
+    - Do not claim that a link has been independently
+      verified.
 
     Otherwise, generate safe, numbered troubleshooting steps.
     Use the knowledge base when relevant.
@@ -205,7 +281,6 @@ def troubleshooting_agent(
         "solution": solution
     }
 
-
 # Agent 3: Review Agent
 def review_agent(problem, solution):
     validation = validate_solution(solution)
@@ -219,7 +294,62 @@ def review_agent(problem, solution):
             ),
             "validation": validation
         }
+    # Validate direct support links against the curated directory
+    current_message = problem
 
+    try:
+        context = json.loads(problem)
+
+        if isinstance(context, dict):
+            current_message = context.get(
+                "current_user_message", problem
+            )
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    link_keywords = [
+        "link",
+        "url",
+        "website",
+        "download page",
+        "support page"
+    ]
+
+    link_requested = any(
+        keyword in current_message.lower()
+        for keyword in link_keywords
+    )
+
+    if link_requested:
+        import re
+        from support_links import SUPPORT_LINKS
+
+        urls = re.findall(
+            r'https?://[^\s<>"\)\]]+',
+            solution
+        )
+
+        allowed_urls = {
+            url.rstrip("/")
+            for url in SUPPORT_LINKS.values()
+        }
+
+        for url in urls:
+            if url.rstrip("/") not in allowed_urls:
+                return {
+                    "approved": False,
+                    "feedback": (
+                        "Use a curated official support URL. "
+                        "Do not generate unverified "
+                        "model-specific download links."
+                    ),
+                    "validation": {
+                        "passed": False,
+                        "issues": [
+                            "URL not in curated support directory"
+                        ]
+                    }
+                }
     first_line = solution.splitlines()[0].strip().upper()
 
     is_clarification = (
@@ -362,6 +492,7 @@ def run_workflow(problem):
 
         solution = troubleshooting["solution"]
 
+        
         activity.append({
             "agent": "Troubleshooting Agent",
             "tool": "retrieve_knowledge",
@@ -370,7 +501,18 @@ def run_workflow(problem):
             "output": troubleshooting
         })
 
+        # Record curated support link retrieval
+        if "support_link" in troubleshooting:
+            activity.append({
+                "agent": "Troubleshooting Agent",
+                "tool": "retrieve_support_link",
+                "status": "Completed",
+                "revision": revisions,
+                "output": troubleshooting["support_link"]
+            })
+
         # Step 3: Review
+
         review = review_agent(problem, solution)
 
         activity.append({
