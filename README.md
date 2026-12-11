@@ -224,4 +224,63 @@ Intent detection uses predefined phrases rather than an AI
 classification model. Unrecognized conversational expressions
 may still activate the multi-agent workflow.
 
+## Safe Link Handling and Response Formatting
+
+The application supports clickable HTTPS links and basic
+Markdown formatting in AI-generated responses.
+
+### Features
+
+- Clickable official manufacturer support links.
+- Bold text formatting and preserved numbered instructions.
+- Trusted domain allowlist for clickable URLs.
+- Blocking of untrusted domains and unsafe URL schemes.
+- Links open in a new browser tab.
+- Safe rendering using DOM elements instead of raw HTML.
+- Concise responses to driver and utility download requests.
+- Updated Troubleshooting and Review Agent instructions
+  to discourage invented download URLs.
+
+### Final Automated Test Results
+
+| Test Category | Passed |
+|---|---:|
+| Diagnostic Tools | 4/4 |
+| Workflow and Revision Loop | 5/5 |
+| API Recovery | 3/3 |
+| Conversation Memory | 8/8 |
+| Intent Detection | 8/8 |
+| Link Security | 12/12 |
+| Markdown Rendering | 4/4 |
+| Total | 44/44 |
+
+Run the complete automated test suite:
+
+```bash
+python test_tools.py
+python -m unittest test_workflow test_recovery test_conversation test_intent -v
+node test_links.js
+```
+
+### Local Browser Validation
+
+The application successfully provided a clickable official
+Epson support link in response to a printer driver and fax
+utility request for Windows 11.
+
+All four agents completed their assigned tasks, and the
+Review Agent approved the response without revisions.
+The link successfully opened the official Epson website
+in a new browser tab.
+
+### Limitations
+
+- Trusted domain validation does not independently verify
+  individual download URLs, redirects, or device compatibility.
+- Markdown support is limited to basic formatting.
+- AI-generated links may still be inaccurate.
+- JavaScript rendering tests use a simulated DOM environment.
+- Users should confirm device compatibility before
+  downloading or installing software.
+
 

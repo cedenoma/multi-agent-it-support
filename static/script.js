@@ -27,16 +27,155 @@ const agentCards = {
 };
 
 
+
+
+// Recognized technology support domains
+const TRUSTED_DOMAINS = [
+    "epson.com",
+    "epson.eu",
+    "microsoft.com",
+    "hp.com",
+    "dell.com",
+    "lenovo.com",
+    "brother.com",
+    "brother-usa.com",
+    "canon.com",
+    "usa.canon.com",
+    "apple.com",
+    "intel.com",
+    "amd.com",
+    "nvidia.com",
+    "asus.com",
+    "acer.com",
+    "samsung.com",
+    "ubuntu.com",
+    "mozilla.org",
+    "google.com",
+    "tp-link.com",
+    "netgear.com",
+    "cisco.com"
+];
+
+
+// Validate HTTPS links and trusted domains
+function isSafeLink(url) {
+    try {
+        const parsed = new URL(url);
+        const hostname = parsed.hostname.toLowerCase();
+
+        const trustedDomain = TRUSTED_DOMAINS.some(
+            domain =>
+                hostname === domain ||
+                hostname.endsWith("." + domain)
+        );
+
+        return (
+            parsed.protocol === "https:" &&
+            parsed.username === "" &&
+            parsed.password === "" &&
+            parsed.port === "" &&
+            trustedDomain
+        );
+
+    } catch {
+        return false;
+    }
+}
+
+
+
+// Safely render basic Markdown formatting
+function renderFormattedMessage(element, message) {
+    const pattern =
+        /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|(https:\/\/[^\s<>"']+)/g;
+
+    let lastIndex = 0;
+
+    for (const match of message.matchAll(pattern)) {
+
+        // Preserve ordinary text
+        element.appendChild(
+            document.createTextNode(
+                message.slice(lastIndex, match.index)
+            )
+        );
+
+        // Handle Markdown links and plain HTTPS URLs
+        if (match[1] !== undefined || match[4]) {
+
+            const originalUrl = match[2] || match[4];
+
+            const url = match[4]
+                ? originalUrl.replace(/[.,;!?]+$/, "")
+                : originalUrl;
+
+            const label = match[1] || url;
+
+            if (isSafeLink(url)) {
+                const link = document.createElement("a");
+
+                link.href = url;
+                link.textContent = label;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "support-link";
+
+                element.appendChild(link);
+
+                if (match[4]) {
+                    element.appendChild(
+                        document.createTextNode(
+                            originalUrl.slice(url.length)
+                        )
+                    );
+                }
+
+            } else {
+                element.appendChild(
+                    document.createTextNode(
+                        label + " [Link blocked]"
+                    )
+                );
+            }
+
+        // Handle bold Markdown text
+        } else if (match[3] !== undefined) {
+
+            const strong = document.createElement("strong");
+
+            strong.textContent = match[3];
+
+            element.appendChild(strong);
+        }
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    // Preserve remaining text
+    element.appendChild(
+        document.createTextNode(
+            message.slice(lastIndex)
+        )
+    );
+}
+
+
 // Display chat messages
 function addMessage(message, type) {
     const element = document.createElement("div");
 
     element.className = `message ${type}`;
-    element.textContent = message;
+
+    if (type === "assistant") {
+        renderFormattedMessage(element, message);
+    } else {
+        element.textContent = message;
+    }
 
     chatBox.appendChild(element);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
+
 
 
 // Store recent conversation messages

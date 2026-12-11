@@ -169,12 +169,33 @@ def troubleshooting_agent(
     Clarification responses must contain questions only,
     without troubleshooting instructions.
 
+ 
+    If the user specifically requests a download link,
+    driver, utility, or official support website:
+
+    - Prioritize the user's exact request.
+    - Provide a concise response.
+    - Use official manufacturer support websites only.
+    - Never invent model-specific download URLs.
+    - Never invent direct installer or executable URLs.
+    - If the exact download page is uncertain, provide
+      the official manufacturer support homepage instead.
+    - Do not claim that a link has been independently verified.
+    - Confirm the exact device model when compatibility
+      is uncertain.
+    - Use Markdown link formatting with HTTPS URLs.
+    - Do not require unnecessary troubleshooting steps
+      when the user only requests a link.
+
     Otherwise, generate safe, numbered troubleshooting steps.
     Use the knowledge base when relevant.
     Address any review feedback.
 
-    Include a next step if troubleshooting fails.
+    Include a next step if troubleshooting fails,
+    when applicable to the user's request.
+
     Avoid destructive actions and requests for sensitive data.
+
     """
 
     solution = ask_gemini(prompt)
@@ -238,7 +259,20 @@ def review_agent(problem, solution):
       troubleshooting instructions.
     - Avoid asking questions already answered in the history.
 
-    For a troubleshooting solution:
+  
+    For a direct download link or support website request:
+    - Require a concise and relevant response.
+    - Require official manufacturer HTTPS links.
+    - Reject suspicious or unofficial download links.
+    - Reject unsupported model-specific download URLs.
+    - Prefer the official manufacturer support homepage
+      when the exact download page is uncertain.
+    - Reject unsupported claims of link verification.
+    - Consider device and operating system compatibility.
+    - Do not require numbered troubleshooting steps
+      when the user only requests a link.
+
+    For other troubleshooting solutions:
     - Require clear, numbered troubleshooting steps.
     - Address the user's device or operating system
       when known and relevant.
@@ -247,6 +281,7 @@ def review_agent(problem, solution):
     - Request clarification when essential information
       is missing.
     - Include a next step if troubleshooting fails.
+
 
     Reject the response if an applicable requirement
     is missing.
@@ -433,6 +468,7 @@ def run_workflow(problem):
 
 
 # Safe workflow execution
+
 def safe_run_workflow(problem, history=None):
 
     if not isinstance(problem, str) or not problem.strip():
@@ -485,11 +521,8 @@ def safe_run_workflow(problem, history=None):
                 }
 
         if result["status"] == "approved":
-
             result["message"] = (
-                "Your troubleshooting solution has been "
-                "reviewed. Please follow the steps below "
-                "and confirm whether the problem is resolved."
+                "Here is your reviewed IT support response:"
             )
 
         return result
